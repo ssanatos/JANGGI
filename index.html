@@ -7919,6 +7919,18 @@ const Z8={
  losing:['집중하면 말을 할 수가 없네.','아, 너무 억울하다.']
 };
 for(const k in Z8) POOLS[k]=[...new Set([...(POOLS[k]||[]),...Z8[k]])];
+const Z9={
+ aiTaunt:['장기도 땅따먹기 게임인 거 알지?','장기는 기세라는 말은 나한테 안 통해.','꼼수 쓰려다 큰 코 다치지.','얍삽하게 두면 바로 응징한다.','얍삽하게 두려다가 큰 코 다치지.','꼼수가 나한테 통하는지 시험해 봐.','내가 형태 장기의 진수를 보여줄게.','장기도 영역 싸움이라고 몇 번 말해.','나를 시험하는 거냐?','장기는 결국 땅따먹기야, 영역이 곧 실력이지.','기세만으로는 형태를 못 이겨.','형태가 좋으면 기세는 따라오는 법이야.','꼼수는 한 번은 통해도 두 번은 안 통해.','얍삽한 수는 반드시 대가를 치르지.','응징할 준비는 끝났어.','형태 장기는 거짓말을 안 해.','기세로 이기려면 형태부터 갖춰.','영역을 넓히는 게 장기의 기본이야.','먼저 땅을 점령하는 쪽이 이기는 게임이야.','내 형태는 흔들림이 없어.','형태 장기는 인내심 싸움이야.','꼼수 연구는 많이 했나 보네, 나한테 통할지는 모르겠지만.'],
+ mock:['동네 장기 실력으로 나를 이기려고?','나한테 장기 과외 좀 받아야겠어.','모험 정신이 있구나.','모험적으로 두는 스타일이구나.','동네 장기 수준으로는 어림도 없지.','첫 수업은 무료야, 앉아 봐.','숙제부터 내 줘야겠다.','장기 과외 선생님이 필요해 보여.','기본 과정부터 다시 시작하자.','동네 사랑방 챔피언인가?','사랑방에서는 통했을지 몰라도.','모험을 좋아하는구나, 나는 안전운전이 좋은데.','도전 정신은 높이 산다, 실력은 별개로.','기세 장기라더니, 기세만 남았네.','나를 시험하는 거냐고 물었어.'],
+ humanBlunderMild:['장기를 위험하게 두네.','모험 정신이 있구나.'],
+ urge2:['둘 데가 없어서 고민 중이야?','갈 데가 없어서 환장하겠지?'],
+ urge3:['장기알 깎아 오냐?','장기알을 깎아서 오는 중이야?'],
+ winningBig:['이제는 무슨 수를 써도 못 이겨.','지금 발견해도 이미 늦었어.','이제 와서 알아채도 늦었어.','네 영역은 다 내 땅이 됐어.'],
+ aiTauntWin:['지금 발견해도 이미 늦었어.','판은 이미 내 영역이야.'],
+ winning:['영역이 넓어지니까 마음이 편하네.'],
+ greed:['기물 먹을 생각만 하니까 떡수가 나오지.','먹는 데만 정신이 팔렸지?','욕심이 눈을 가렸구나.','먹은 만큼 잃게 생겼네, 욕심이 과했어.']
+};
+for(const k in Z9) POOLS[k]=[...new Set([...(POOLS[k]||[]),...Z9[k]])];
 POOLS.mock=[...(POOLS.mock||[]),'그렇게 둔다고?','침착하게 두네?','수를 안 읽고 두는 거야?','생각을 하고 두는 거지?','생각이란 거 하고 있지?','수읽기 기능은 켜 놓은 거 맞지?','머리가 아니라 손으로 두는구나?','뇌는 집에 두고 왔나 봐?','방금 그 수, 계산이란 걸 거치긴 했어?','수읽기가 얕다 못해 바닥이 보이는데?','한 수 앞이라도 보고 두는 거야?','다음 수는 생각해 놓고 둔 거지?','그 수, 주사위 굴려서 둔 거야?','눈 감고 둬도 그것보단 잘 두겠다.','생각 좀 하고 살자, 응?','머릿속에 장기판이 있긴 해?','계산기 두드린 거 맞아? 고장 났나 봐.',
 '장기 두는 법을 알긴 하지?','기물 움직이는 법을 배우긴 했지?','어제 만난 초딩이랑 비슷하게 두네.','초딩보다 수읽기가 얕은 거 같은데?','초딩 먼저 이기고 와야 되겠는데?','이건 우리 엄마도 이렇게 안 둬.','우리 할머니가 두는 줄 알았어.','조카가 두는 줄 알았네.','설명서 한 번만 읽고 와라.','장기 책 한 권만 읽고 올래?','유치원 장기 대회 나가면 입상하겠다.','동네 평상에서 훈수 받고 와야 되겠는데?','구경하는 사람이 더 잘 두겠다.','튜토리얼 건너뛰었지?','규칙은 알고 있지? 확인차 물어봤어.',
 '뭐 하려고 거기 두는 거야?','무슨 꿍꿍이야?','계획이 있는 거야, 없는 거야?','그 수에 숨은 뜻이 있다고 믿고 싶네.','설마 이게 작전이야?','혹시 이 수가 전략이라고 우길 거야?','도대체 왜?','왜 그랬어, 진짜.','의도가 너무 깊어서 내가 이해를 못 하겠네.','이걸 노린 거야? 그럴 리가 없는데.',
@@ -8080,7 +8092,7 @@ function threats(nb,ai,move){
 let lastAiCheck=false;
 function onMove(prev,move,cap,mover,nb){
   mount(); const human=state.humanSide, ai=opponent(human), moverAI=mover===ai, next=state.turn;
-  const chk=isInCheck(nb,next), wasCap=prevCap, wasChk=lastAiCheck, lc=lastCapInfo; prevCap=!!cap; lastCapInfo=cap?{type:cap.type,mover}:null;
+  const chk=isInCheck(nb,next), wasCap=prevCap, wasChk=lastAiCheck, lc=lastCapInfo; prevCap=!!cap; lastCapInfo=cap?{type:cap.type,mover}:null; if(cap&&mover===state.humanSide) humanCapAt=state.log.length;
   const pc=nb[move.to.r][move.to.c], d=matDiff(nb,ai), early=state.log.length<10, nt=newTags(prev,nb,mover,move);
   if(moverAI){
     turnStart=Date.now(); urgeAt=12000; urgeN=0; histLen=state.history.length; lastAiCheck=chk;
@@ -8110,6 +8122,7 @@ function onMove(prev,move,cap,mover,nb){
     const h=chk||cap?0:hangVal(nb,ai,human);
     if(chk) humanCheckSay(pc,mover,nb,move);
     else if(cap){ if(sayPairDead(false,mover,cap,prev,nb)||sayCapExtra(false,mover,pc,cap,nb,move,lc)){} else if(big(cap.type)) sayMix('humanCap'+cap.type,'humanCapBig'); else sayAny(['humanCap'+cap.type,'humanCounter','baitTaken'],true); }
+    else if(h>=50&&state.log.length-humanCapAt<=4&&Math.random()<.5) say('greed',true);
     else if(h>=130) say('humanBlunder',true);
     else if(h>=50) say('humanBlunderMild',true);
     else if((ev=boardEvents(prev,nb,mover,move,pc)).length&&Math.random()<.75) sayEv(rnd(ev),false);
@@ -8195,6 +8208,29 @@ function trapOf(b,side){
   }
   return out;
 }
+let humanCapAt=-99, lastLooseAt=-99;
+// 영역: 둘 수 있는 수의 개수(기동성). 기물 연계: 다른 아군 기물이 지켜 주는 기물의 비율
+function looseOf(b,side){
+  let n=0, p=0; const en=opponent(side);
+  for(let r=0;r<10;r++) for(let c=0;c<9;c++){
+    const q=b[r][c]; if(!q||q.side!==side||q.type==='G') continue;
+    n++;
+    const cp=b.map(row=>row.slice()); cp[r][c]={type:q.type,side:en};
+    if(genAllPseudoMoves(cp,side).some(m=>m.to.r===r&&m.to.c===c)) p++;
+  }
+  return {n,p};
+}
+function terrEv(prev,nb,mover){
+  if(state.log.length<12) return null;
+  const en=opponent(mover), a=genLegalMoves(prev,en).length, z=genLegalMoves(nb,en).length, m=genLegalMoves(nb,mover).length;
+  return (a-z>=3&&z<m)?{kind:'terr',big:z*2<=m}:null;
+}
+function looseEv(nb){
+  if(state.log.length<14||state.log.length-lastLooseAt<8) return null;
+  const f=looseOf(nb,state.humanSide);
+  if(f.n>=8&&f.p/f.n<=0.25){ lastLooseAt=state.log.length; return {kind:'loose'}; }
+  return null;
+}
 function boardEvents(prev,nb,mover,move,pc){
   const out=[], t0=performance.now();
   try{
@@ -8205,6 +8241,8 @@ function boardEvents(prev,nb,mover,move,pc){
       if(tn===2&&to<2){ pair.add(X); out.push({kind:'pairTie',type:X}); }
     }
     const ce=cannonEv(prev,nb,mover); if(ce) out.push(ce);
+    if(performance.now()-t0<200){ const te=terrEv(prev,nb,mover); if(te) out.push(te); }
+    if(performance.now()-t0<220&&mover!==state.humanSide){ const lo=looseEv(nb); if(lo) out.push(lo); }
     for(const [k,v] of z) if(!a.has(k)&&!pair.has(v.type)) out.push({kind:'tie',type:v.type,narrow:v.narrow,
       head:!!(pc&&pc.type==='R'&&v.narrow&&(v.type==='E'||v.type==='H')&&Math.abs(v.r-move.to.r)+Math.abs(v.c-move.to.c)===1)});
     if(performance.now()-t0<250) for(const sd of ['cho','han']){
@@ -8266,7 +8304,13 @@ function sayPairDead(byAI,mover,cap,prev,nb){
 }
 function sayEv(e,byAI){
   let L;
-  if(e.kind==='cannon'){
+  if(e.kind==='terr'){
+    L=byAI?(e.big?['갈 데가 없어서 환장하겠지?','둘 데가 없어서 고민 중이야?','이제 둘 데가 별로 없지?']
+                  :['니 영역이 점점 쪼그라드네.','니 영역은 어째서 갈수록 움츠러드냐.','땅따먹기에서 내가 앞서가고 있지.','영역이 줄어드니까 불안하지?'])
+          :(e.big?['갈 데가 없어서 환장하겠네.','내 영역이 확 줄었네.']:['내 영역이 쪼그라들고 있네.','땅따먹기를 하자는 거구나.','갈 데가 줄어드네.']);
+  }else if(e.kind==='loose'){
+    L=['기물 연합이 하나도 안 되어 있잖아.','기물 연합이 오합지졸인데.','넌 기물 연계를 좀 배워야겠다.','나한테 장기 과외 좀 받아야겠어.','기물들이 각자 따로 노네.','기물 연계 또 까먹었지.','기물끼리 서로 지켜 주는 게 거의 없네.','기물들이 뿔뿔이 흩어져 있네.','연계 없는 기물은 그냥 먹잇감이야.','혼자 노는 기물이 너무 많은데?'];
+  }else if(e.kind==='cannon'){
     L=byAI?(e.gone?['포다리 제거!','포다리 없앴다.','포다리를 치워 버렸어.']:['포 길을 막았다.','포다리를 끊었다.','포 길 막아 주고.','포다리 끊어 놓는다.'])
           :(e.gone?['내 포다리가 없어졌네.','포다리를 없애다니.']:['내 포 길이 막혔네.','포다리가 끊겼네.']);
   }else if(e.kind==='pairTie'){
@@ -8284,7 +8328,7 @@ function sayEv(e,byAI){
         :['내 '+gi(X)+' 묶였네, 움직이면 손해네.',eu(X)+' 못 움직이겠는데?',gi(X)+' 꼼짝 못 하네.'];
   }else{
     const humanOwn=e.owner===state.humanSide;
-    if(humanOwn) L=e.where==='own'?['네 차가 갇혔네.','네 차, 나올 길이 없는데?','차가 자기 진영에서 못 나오네.','한번 갇히면 잘 나갈 수가 없지.']
+    if(humanOwn) L=e.where==='own'?['네 차가 갇혔네.','네 차, 나올 길이 없는데?','차가 자기 진영에서 못 나오네.','한번 갇히면 잘 나갈 수가 없지.','길을 확보하라고 내가 몇 번 말하냐.']
                                  :['네 차가 내 진영에 갇혔네.','차가 들어와서 못 나가네.','네 차, 돌아갈 길이 없는데?'];
     else L=e.where==='own'?['내 차가 갇혔네.','차가 나오질 못하네.','내 차 나올 길이 없네.','한번 갇히면 잘 못 나가는데...']
                           :['내 차가 상대 진영에 갇혔네.','내 차, 돌아갈 길이 없네.'];
@@ -8419,7 +8463,7 @@ function newTags(prev,nb,mover,move){
   }
   lastOwn[mover]={from:move.from,to:move.to}; return r;
 }
-function onStart(){ mount(); recent.length=0; prevCap=false; lastCapInfo=null; turnStart=Date.now(); urgeAt=12000; urgeN=0; lastAiCheck=false;
+function onStart(){ mount(); recent.length=0; prevCap=false; lastCapInfo=null; humanCapAt=-99; lastLooseAt=-99; turnStart=Date.now(); urgeAt=12000; urgeN=0; lastAiCheck=false;
   for(const k in lastOwn) delete lastOwn[k]; POOLS.openForm=[];
   const c=arrName(state.board,'cho'), h=arrName(state.board,'han');
   if(c&&h&&Math.random()<.85){ POOLS.__arr=[c+' 대 '+h+'.',c+' 대 '+h+'네.',c+' 대 '+h+'로 시작합니다.',c+' 대 '+h+', 어디 보자.']; say('__arr',true); }
