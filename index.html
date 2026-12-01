@@ -6694,6 +6694,7 @@ async function aiTurn() {
         console.log('[SF-IO] FEN:', fen);
         const mpv = await sfMultiPvSearch(fen, 3, Math.min(cfg.time, 10000));
         if (mpv && mpv.length) {
+          try { setAiEval(mpv[0] && mpv[0].score); } catch (e) { console.warn('[eval]', e); }
           const legal = genLegalMoves(state.board, state.turn);
           let fallback = null;
           for (const { pv } of mpv) {
@@ -6740,6 +6741,7 @@ async function aiTurn() {
     if (!move) {
       try {
         const res = findBestMove(state.board, state.turn, cfg.depth, Math.min(cfg.time, 5000));
+        try { if (res && isFinite(res.score)) setAiEvalJs(res.score); } catch (e) {}
         let mv = res && res.move;
         if (mv && wouldRepeatTooMuch(state.board, state.turn, mv)) {
           const alt = quickTopMoves(state.board, state.turn, THINK_DEPTH, THINK_TIME_MS, 4)
@@ -6803,6 +6805,7 @@ function selectPiece(r, c) {
 function undo() {
   if (state.aiThinking || state.gameOver || state.editMode) return;
   hideThinkOverlay();
+  state.aiEval = null;
   // 사람 차례로 되돌리기: 최소 2수(사람+AI) 또는 1수 되돌림
   if (state.history.length <= 1) return;
   let popCount = 0;
@@ -6868,6 +6871,40 @@ function formatScore(v) {
   return Number.isInteger(v) ? String(v) : v.toFixed(1);
 }
 
+/* AI 형세 판단: 실제 대국 엔진이 이번 국면에서 낸 평가를 그대로 보여 준다.
+   - AI가 수를 고를 때의 평가(최선 수순을 가정한 값)라서 AI가 둔 직후에도 그대로 유효하다.
+   - 사람이 둔 직후에는 AI가 새로 분석하는 동안 직전 판단을 "갱신 중"으로 표시한다. */
+function aiEvalFresh() {
+  const e = state && state.aiEval;
+  return !!e && (state.history.length === e.at || state.history.length === e.at + 1);
+}
+function setAiEval(score) {
+  const p = sfScoreToProb(score, state.turn);
+  if (!p) return;
+  state.aiEval = { choWin: p.choWin, mateIn: p.mateIn || 0, at: state.history.length, src: 'Stockfish' };
+  paintAiEval(true);
+}
+function setAiEvalJs(score) {
+  const aiWin = 1 / (1 + Math.pow(10, -(score / 10) / WIN_PROB_SEARCH_K));
+  state.aiEval = { choWin: state.turn === 'cho' ? aiWin : 1 - aiWin, mateIn: 0, at: state.history.length, src: '내장 엔진' };
+  paintAiEval(true);
+}
+function paintAiEval(allowStale) {
+  const e = state && state.aiEval;
+  if (!e) return false;
+  const fresh = aiEvalFresh();
+  if (!fresh && !(allowStale && state.turn === opponent(state.humanSide))) return false;
+  const choPct = Math.round(e.choWin * 100), hanPct = 100 - choPct;
+  const barCho = document.getElementById('winProbCho'), barHan = document.getElementById('winProbHan');
+  if (barCho) barCho.style.width = choPct + '%';
+  if (barHan) barHan.style.width = hanPct + '%';
+  const textEl = document.getElementById('winProbText');
+  if (textEl) textEl.textContent = fresh
+    ? `초 ${choPct}% · 한 ${hanPct}% (AI 형세 판단 · ${e.src}${e.mateIn ? `, 외통 ${e.mateIn}수` : ''})`
+    : `초 ${choPct}% · 한 ${hanPct}% (직전 AI 판단 · 새로 분석 중...)`;
+  return true;
+}
+
 function updateEvalPanel() {
   if (!state) return;
   const { cho, han, choWin } = estimateWinProb(state.board);
@@ -6876,6 +6913,7 @@ function updateEvalPanel() {
   const hanScoreEl = document.getElementById('hanScoreText');
   if (choScoreEl) choScoreEl.textContent = formatScore(cho);
   if (hanScoreEl) hanScoreEl.textContent = formatScore(han);
+  if (paintAiEval(true)) return;
 
   const choPct = Math.round(choWin * 100);
   const hanPct = 100 - choPct;
@@ -6884,7 +6922,7 @@ function updateEvalPanel() {
   if (barCho) barCho.style.width = choPct + '%';
   if (barHan) barHan.style.width = hanPct + '%';
   const textEl = document.getElementById('winProbText');
-  if (textEl) textEl.textContent = `초 ${choPct}% · 한 ${hanPct}% (기물점수 기반 추정)`;
+  if (textEl) textEl.textContent = `초 ${choPct}% · 한 ${hanPct}% (AI 분석 전 · 기물점수만 반영한 임시 수치)`;
 }
 
 /* ---------------------------------------------------------
@@ -6908,6 +6946,7 @@ let liveEvalToken = 0;
 async function refineWinProbWithSearch() {
   if (!state || state.gameOver) return;
   const myToken = ++liveEvalToken;
+  if (paintAiEval(true)) return;
   const board = state.board;
   const side = state.turn;
   if (genLegalMoves(board, side).length === 0) return;
@@ -6936,7 +6975,7 @@ async function refineWinProbWithSearch() {
   const barHan = document.getElementById('winProbHan');
   if (barCho) barCho.style.width = choPct + '%';
   if (barHan) barHan.style.width = hanPct + '%';
-  if (textEl) textEl.textContent = `초 ${choPct}% · 한 ${hanPct}% (형세 기반 추정, ${LIVE_EVAL_DEPTH}수 앞 탐색)`;
+  if (textEl) textEl.textContent = `초 ${choPct}% · 한 ${hanPct}% (AI 분석 전 · ${LIVE_EVAL_DEPTH}수 앞 간이 탐색, 수치가 흔들릴 수 있음)`;
 }
 
 /* =========================================================
@@ -8092,7 +8131,7 @@ function threats(nb,ai,move){
 let lastAiCheck=false;
 function onMove(prev,move,cap,mover,nb){
   mount(); const human=state.humanSide, ai=opponent(human), moverAI=mover===ai, next=state.turn;
-  const chk=isInCheck(nb,next), wasCap=prevCap, wasChk=lastAiCheck, lc=lastCapInfo; prevCap=!!cap; lastCapInfo=cap?{type:cap.type,mover}:null; if(cap&&mover===state.humanSide) humanCapAt=state.log.length;
+  const chk=isInCheck(nb,next), wasCap=prevCap, wasChk=lastAiCheck, lc=lastCapInfo; prevCap=!!cap; lastCapInfo=cap?{type:cap.type,mover}:null; if(cap&&mover===state.humanSide) humanCapAt=state.log.length; if(cap&&mover!==state.humanSide) aiCapCount++;
   const pc=nb[move.to.r][move.to.c], d=matDiff(nb,ai), early=state.log.length<10, nt=newTags(prev,nb,mover,move);
   if(moverAI){
     turnStart=Date.now(); urgeAt=12000; urgeN=0; histLen=state.history.length; lastAiCheck=chk;
@@ -8115,7 +8154,7 @@ function onMove(prev,move,cap,mover,nb){
       else if(early) sayAny(['openProbe']); else if(d>=16) say('winningBig'); else if(d>=8) say('winning');
       else if(d<=-16) say('losingBig'); else if(d<=-8) say('losing');
       else if(d>=3) say(rnd(['aiTauntWin','aiTaunt']));
-      else { const ps=pairState(nb); if(ps.length&&Math.random()<.3){ POOLS.__ps=ps; say('__ps',true); } else say(rnd(state.log.length<14?['watchOpen','aiTaunt']:pieceCount(nb)<=10?['watchEnd','aiTaunt']:['watchMid','aiTaunt'])); }
+      else { const ss=statusPick(nb); if(ss){ POOLS.__st=ss; say('__st',true); } else { const ps=pairState(nb); if(ps.length&&Math.random()<.3){ POOLS.__ps=ps; say('__ps',true); } else say(rnd(state.log.length<14?['watchOpen','aiTaunt']:pieceCount(nb)<=10?['watchEnd','aiTaunt']:['watchMid','aiTaunt'])); } }
     }
   }else{
     lastAiCheck=false; let ev=[];
@@ -8151,6 +8190,14 @@ function sayCapExtra(byAI,mover,pc,cap,nb,move,lc){
     POOLS.__cap=byAI?['차대 들어갑니다.','차대 하자.','차끼리 바꾸자.','차대로 풀어 가자.','차대 신청합니다.']
                     :['차대를 거네.','차대 하자는 거야?','차끼리 바꾸자는 거지?','차대로 가는구나.'];
     say('__cap',true); return true;
+  }
+  if(byAI&&Math.random()<.55){
+    const n=PN(cap.type,cap.side||opponent(mover)), L=[];
+    if(n) L.push(n+' 꿀꺽.',n+' 냠냠.',n+' 잘 먹었습니다.',n+' 잘 먹겠습니다.');
+    L.push('어휴 맛있다.','아이고 맛있다.','맛있다, 맛있어.');
+    if(aiCapCount>=4) L.push('너무 많이 먹어서 배부른데요.');
+    if(aiCapCount>=6) L.push('배가 터지겠네.');
+    POOLS.__eat=L; say('__eat',true); return true;
   }
   if(byAI&&Math.random()<.6&&!genLegalMoves(nb,opponent(mover)).some(m=>m.to.r===move.to.r&&m.to.c===move.to.c)){
     POOLS.__cap=['공짜 가져갑니다.','공짜예요, 감사합니다.','이건 공짜지.','일단 공짜는 먹고 가자.','공짜 기물은 못 참지.']; say('__cap',true); return true;
@@ -8208,7 +8255,7 @@ function trapOf(b,side){
   }
   return out;
 }
-let humanCapAt=-99, lastLooseAt=-99;
+let humanCapAt=-99, lastLooseAt=-99, lastStatusAt=-99, aiCapCount=0;
 // 영역: 둘 수 있는 수의 개수(기동성). 기물 연계: 다른 아군 기물이 지켜 주는 기물의 비율
 function looseOf(b,side){
   let n=0, p=0; const en=opponent(side);
@@ -8365,6 +8412,29 @@ function arrName(b,side){
   const r=side==='han'?0:9, q=[1,2,6,7].map(c=>{ const p=b[r][c]; return p&&p.side===side?p.type:'?'; }).join('');
   return ({HEEH:'원앙마',HEHE:'귀마',EHEH:'귀마',EHHE:'양귀마'})[q]||null;
 }
+function evalLines(){
+  if(typeof aiEvalFresh!=='function'||!aiEvalFresh()||state.aiEval.mateIn) return null;
+  const ai=opponent(state.humanSide), e=state.aiEval, a=Math.round((ai==='cho'?e.choWin:1-e.choWin)*100), q=100-a;
+  if(a>=58) return ['내가 '+a+'% 유리한 형세야.','네 승률은 '+q+'%밖에 안 돼.','니가 '+q+'%로 불리한 상황이야.'];
+  if(a<=42) return ['내가 '+a+'%로 불리하네.','니가 '+q+'% 유리한 형세네.','승률이 '+a+'%라니, 분발해야겠어.'];
+  return [a+'% 대 '+q+'%, 박빙이네.','형세가 팽팽하네, 거의 반반이야.'];
+}
+function scoreLines(nb){
+  const m=computeMaterialScores(nb), ai=opponent(state.humanSide);
+  const a=ai==='cho'?m.cho:m.han, b=ai==='cho'?m.han:m.cho, d=a-b, base='내 점수 '+formatScore(a)+'점, 네 점수 '+formatScore(b)+'점.';
+  if(Math.abs(d)<=2.5) return [base+' 박빙이네.',formatScore(a)+'점 대 '+formatScore(b)+'점, 박빙이네.'];
+  if(d<=-6) return [base+' 어우, 점수차가 많이 나는데.','어우, 점수차가 많이 나는데. 힘내야겠어.'];
+  if(d<=-3) return [base+' 힘내야겠어.',base+' 분발해야겠어.'];
+  if(d>=6) return [base+' 어우, 점수차가 많이 나는데.','점수차가 꽤 나네, 미안.'];
+  if(d>=3) return [base+' 이 정도면 여유롭네.',base];
+  return [base];
+}
+function statusPick(nb){
+  if(state.log.length<10||state.log.length-lastStatusAt<8||Math.random()>.6) return null;
+  const pools=[evalLines(),scoreLines(nb)].filter(Boolean);
+  if(!pools.length) return null;
+  lastStatusAt=state.log.length; return rnd(pools);
+}
 function sayAny(l,f){ const v=l.filter(id=>POOLS[id]&&POOLS[id].length); if(v.length) say(rnd(v),f); }
 function sayMix(a,b){ say(POOLS[a]&&POOLS[a].length&&Math.random()<.6?a:b,true); }
 const lastOwn={};
@@ -8463,7 +8533,7 @@ function newTags(prev,nb,mover,move){
   }
   lastOwn[mover]={from:move.from,to:move.to}; return r;
 }
-function onStart(){ mount(); recent.length=0; prevCap=false; lastCapInfo=null; humanCapAt=-99; lastLooseAt=-99; turnStart=Date.now(); urgeAt=12000; urgeN=0; lastAiCheck=false;
+function onStart(){ mount(); recent.length=0; prevCap=false; lastCapInfo=null; humanCapAt=-99; lastLooseAt=-99; lastStatusAt=-99; aiCapCount=0; turnStart=Date.now(); urgeAt=12000; urgeN=0; lastAiCheck=false;
   for(const k in lastOwn) delete lastOwn[k]; POOLS.openForm=[];
   const c=arrName(state.board,'cho'), h=arrName(state.board,'han');
   if(c&&h&&Math.random()<.85){ POOLS.__arr=[c+' 대 '+h+'.',c+' 대 '+h+'네.',c+' 대 '+h+'로 시작합니다.',c+' 대 '+h+', 어디 보자.']; say('__arr',true); }
