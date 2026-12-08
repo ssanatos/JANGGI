@@ -6830,6 +6830,7 @@ function undo() {
   renderPieces();
   updateTurnBadge();
   refineWinProbWithSearch();
+  try { window.Talk && Talk.onUndo(); } catch (e) {}
 }
 
 /* =========================================================
@@ -7958,6 +7959,8 @@ const Z8={
  losing:['집중하면 말을 할 수가 없네.','아, 너무 억울하다.']
 };
 for(const k in Z8) POOLS[k]=[...new Set([...(POOLS[k]||[]),...Z8[k]])];
+POOLS.shoutMove=['읏차차.','어잇차.','자, 갑니다.','어디 보자.','이얍.','자, 한 수.','으랏차.','흐읍.'];
+POOLS.shoutReact=['어허.','얼씨구.','허허.','오호라.','어라?','옳거니.','흠.','어디 보자.'];
 const Z9={
  aiTaunt:['장기도 땅따먹기 게임인 거 알지?','장기는 기세라는 말은 나한테 안 통해.','꼼수 쓰려다 큰 코 다치지.','얍삽하게 두면 바로 응징한다.','얍삽하게 두려다가 큰 코 다치지.','꼼수가 나한테 통하는지 시험해 봐.','내가 형태 장기의 진수를 보여줄게.','장기도 영역 싸움이라고 몇 번 말해.','나를 시험하는 거냐?','장기는 결국 땅따먹기야, 영역이 곧 실력이지.','기세만으로는 형태를 못 이겨.','형태가 좋으면 기세는 따라오는 법이야.','꼼수는 한 번은 통해도 두 번은 안 통해.','얍삽한 수는 반드시 대가를 치르지.','응징할 준비는 끝났어.','형태 장기는 거짓말을 안 해.','기세로 이기려면 형태부터 갖춰.','영역을 넓히는 게 장기의 기본이야.','먼저 땅을 점령하는 쪽이 이기는 게임이야.','내 형태는 흔들림이 없어.','형태 장기는 인내심 싸움이야.','꼼수 연구는 많이 했나 보네, 나한테 통할지는 모르겠지만.'],
  mock:['동네 장기 실력으로 나를 이기려고?','나한테 장기 과외 좀 받아야겠어.','모험 정신이 있구나.','모험적으로 두는 스타일이구나.','동네 장기 수준으로는 어림도 없지.','첫 수업은 무료야, 앉아 봐.','숙제부터 내 줘야겠다.','장기 과외 선생님이 필요해 보여.','기본 과정부터 다시 시작하자.','동네 사랑방 챔피언인가?','사랑방에서는 통했을지 몰라도.','모험을 좋아하는구나, 나는 안전운전이 좋은데.','도전 정신은 높이 산다, 실력은 별개로.','기세 장기라더니, 기세만 남았네.','나를 시험하는 거냐고 물었어.'],
@@ -8019,7 +8022,7 @@ function toks(t){
 }
 const ALLOW={aiCheck:'KG',aiCheckR:'KRG',aiCheckC:'KCG',aiCheckH:'KHG',aiCheckE:'KEG',aiCheckS:'KSG',aiCheckNarrow:'KG',aiCheckCap:'KG',humanCheck:'KG',
  aiThreatR:'R',aiThreatC:'C',aiThreatH:'H',aiThreatE:'E',aiCapR:'R',aiCapC:'C',aiCapH:'H',aiCapE:'E',aiCapA:'A',aiCapS:'S',
- humanCapR:'R',humanCapC:'C',humanCapH:'H',humanCapE:'E',bait:'B',baitTaken:'B',mock:'RCHESAGF'};
+ humanCapR:'R',humanCapC:'C',humanCapH:'H',humanCapE:'E',bait:'B',baitTaken:'B',mock:'RCHESAGF',shoutMove:'RCHESAGF',shoutReact:'RCHESAGF'};
 const HOLD={};
 for(const k in POOLS){
   const al=ALLOW[k]||'', keep=[];
@@ -8027,10 +8030,11 @@ for(const k in POOLS){
   POOLS[k]=keep;
 }
 POOLS.openForm=[];
+const TEASE=new Set(['mock','aiTaunt','aiTauntWin','humanBlunder','humanBlunderMild','greed','baitTaken','bait']);
 const MOCK=new Set(['humanGood','humanCounter','humanDefend','aiTaunt','aiTauntWin','watchMid','aiSurprise']);
 const LAUGH=new Set(['humanBlunder','humanBlunderMild','bait','baitTaken','winning','winningBig','aiSurprise']);
 const CHEER=new Set(['humanGood','humanDefend','humanRespect','humanCounter']);
-const S = {bubble:true, tts:true, voice:'', rate:1.1, freq:0.65};
+const S = {sfx:true, bubble:true, tts:true, voice:'', rate:1.1, freq:0.65};
 try{ Object.assign(S, JSON.parse(localStorage.getItem('talkSettings')||'{}')); }catch(e){}
 const save=()=>{ try{localStorage.setItem('talkSettings',JSON.stringify(S));}catch(e){} };
 const recent=[]; let hideT=null, turnStart=0, urgeAt=0, urgeN=0, histLen=-1, prevCap=false;
@@ -8040,12 +8044,19 @@ const css=document.createElement('style');
 css.textContent=`#boardWrap{position:relative}
 .talk-bubble{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);max-width:84%;padding:9px 16px;border-radius:16px;background:#fffaf0;color:#3a2814;border:2px solid #6b4726;font:700 15px 'Noto Serif KR',serif;box-shadow:0 4px 12px #0005;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:20;text-align:center}
 .talk-bubble.show{opacity:1;transform:translate(-50%,0)}
+.sfx-btn{position:absolute;left:8px;top:8px;z-index:21;width:34px;height:34px;border-radius:50%;border:2px solid #6b4726;background:#fffaf0cc;font-size:17px;line-height:1;cursor:pointer;padding:0}.sfx-btn.off{opacity:.55}
 .talk-bubble::after{content:'';position:absolute;left:50%;bottom:-10px;margin-left:-8px;border:8px solid transparent;border-top-color:#6b4726;border-bottom:0}
 .talk-panel select,.talk-panel input[type=range]{width:100%;margin-top:4px}.talk-panel label{display:block;font-size:12px;margin:5px 0}`;
 document.head.appendChild(css);
 const bubble=document.createElement('div'); bubble.className='talk-bubble';
 function mount(){
   const bw=document.getElementById('boardWrap'); if(bw&&!bubble.parentNode) bw.appendChild(bubble);
+  if(bw&&!document.getElementById('sfxBtn')){
+    const b=document.createElement('button'); b.id='sfxBtn'; b.className='sfx-btn'; b.type='button'; b.title='착수음 켜기/끄기';
+    const paint=()=>{ b.textContent=S.sfx?'🔊':'🔇'; b.classList.toggle('off',!S.sfx); };
+    b.onclick=()=>{ S.sfx=!S.sfx; save(); paint(); if(S.sfx){ sndPlace(); } };
+    paint(); bw.appendChild(b);
+  }
   if(document.getElementById('talkPanel')) return;
   const anchor=document.querySelector('.panel-box.controls'); if(!anchor) return;
   const p=document.createElement('div'); p.className='panel-box talk-panel'; p.id='talkPanel';
@@ -8088,27 +8099,37 @@ function ttsClean(t){
     .replace(/GG/g,'지지').replace(/AI/g,'에이아이').replace(/CPU/g,'씨피유').replace(/Grandmaster/gi,'그랜드마스터')
     .replace(/0\.001%/,'영점 영영일 퍼센트').replace(/\s+/g,' ').trim();
 }
-function speak(t){
+function speak(t,slow){
   if(!S.tts||!window.speechSynthesis) return;
   const v=speechSynthesis.getVoices().find(v=>v.voiceURI===S.voice);
   const u=new SpeechSynthesisUtterance(ttsClean(t));
   if(v){u.voice=v;u.lang=v.lang;} else u.lang='ko-KR';
-  u.rate=S.rate; speechSynthesis.cancel(); speechSynthesis.speak(u);
+  u.rate=S.rate*(slow?0.82:1); speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
-function say(id,force){
+function say(id,force,slow){
   let pool=POOLS[id]; if(!pool||!pool.length||(!force&&Math.random()>S.freq)) return;
   if(LAUGH.has(id)&&Math.random()<.3) pool=POOLS.laugh; else if(MOCK.has(id)&&Math.random()<.2) pool=POOLS.mock; else if(CHEER.has(id)&&Math.random()<.25) pool=POOLS.cheer; else if((id==='endAiWin'||id==='endHumanWin')&&Math.random()<.4) pool=POOLS.endCheer;
   mount();
   let c=pool.filter(t=>!recent.includes(t)); if(!c.length) c=pool;
-  const t=c[Math.floor(Math.random()*c.length)];
+  let t=c[Math.floor(Math.random()*c.length)];
   recent.push(t); if(recent.length>25) recent.shift();
+  const sh=shoutFor(id,pool,t); if(sh) t=sh+' '+t;
   if(S.bubble){
     bubble.textContent=t; bubble.classList.add('show'); clearTimeout(hideT);
     hideT=setTimeout(()=>bubble.classList.remove('show'),1800+t.length*130);
   }
-  speak(t);
+  speak(t, slow||pool===POOLS.mock||(TEASE.has(id)&&pool===POOLS[id]));
 }
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const ATK_IDS=new Set(['aiCheck','aiCheckR','aiCheckC','aiCheckH','aiCheckE','aiCheckS','aiCheckNarrow','aiCheckCap','aiCapBig','aiCapSmall','aiCapR','aiCapC','aiCapH','aiCapE','aiCapA','aiCapS','aiThreatR','aiThreatC','aiThreatH','aiThreatE','aiFork','bait']);
+const TSE_IDS=new Set(['humanBlunder','humanBlunderMild','baitTaken','greed','aiTauntWin']);
+// 구령: 어쩌다 한 번, 짧은 문장 앞에만
+function shoutFor(id,pool,t){
+  if(t.length>24||Math.random()>.2) return null;
+  if(ATK_IDS.has(id)||/^__(cap|eat|dc|pd)$/.test(id)) return rnd(['옛다!','받아라!','어잇차!','읏차차!','이얍!','에잇!','으랏차!']);
+  if(TSE_IDS.has(id)||pool===POOLS.mock) return rnd(['어허.','얼씨구.','허허.','어이쿠.','아따.']);
+  return null;
+}
 
 // ── 상황 판별 ──
 const big=t=>t==='R'||t==='C';
@@ -8132,10 +8153,13 @@ let lastAiCheck=false;
 function onMove(prev,move,cap,mover,nb){
   mount(); const human=state.humanSide, ai=opponent(human), moverAI=mover===ai, next=state.turn;
   const chk=isInCheck(nb,next), wasCap=prevCap, wasChk=lastAiCheck, lc=lastCapInfo; prevCap=!!cap; lastCapInfo=cap?{type:cap.type,mover}:null; if(cap&&mover===state.humanSide) humanCapAt=state.log.length; if(cap&&mover!==state.humanSide) aiCapCount++;
+  sfxMove(chk,cap);
   const pc=nb[move.to.r][move.to.c], d=matDiff(nb,ai), early=state.log.length<10, nt=newTags(prev,nb,mover,move);
   if(moverAI){
     turnStart=Date.now(); urgeAt=12000; urgeN=0; histLen=state.history.length; lastAiCheck=chk;
-    if(chk){
+    const mt=mateLines(chk||cap);
+    if(mt){ POOLS.__mate=mt; say('__mate',true); }
+    else if(chk){
       if(genLegalMoves(nb,next).length<=2) say('aiCheckNarrow',true);
       else if(cap) say('aiCheckCap',true);
       else { const ck=checkInfo(nb,mover,move), ty=ck.direct?(pc&&pc.type):null;
@@ -8154,10 +8178,10 @@ function onMove(prev,move,cap,mover,nb){
       else if(early) sayAny(['openProbe']); else if(d>=16) say('winningBig'); else if(d>=8) say('winning');
       else if(d<=-16) say('losingBig'); else if(d<=-8) say('losing');
       else if(d>=3) say(rnd(['aiTauntWin','aiTaunt']));
-      else { const ss=statusPick(nb); if(ss){ POOLS.__st=ss; say('__st',true); } else { const ps=pairState(nb); if(ps.length&&Math.random()<.3){ POOLS.__ps=ps; say('__ps',true); } else say(rnd(state.log.length<14?['watchOpen','aiTaunt']:pieceCount(nb)<=10?['watchEnd','aiTaunt']:['watchMid','aiTaunt'])); } }
+      else { const ss=statusPick(nb); if(ss){ POOLS.__st=ss; say('__st',true); } else { const ps=pairState(nb); if(ps.length&&Math.random()<.3){ POOLS.__ps=ps; say('__ps',true); } else say(rnd(state.log.length<14?['watchOpen','aiTaunt']:pieceCount(nb)<=10?['watchEnd','aiTaunt','shoutMove']:['watchMid','aiTaunt','shoutMove'])); } }
     }
   }else{
-    lastAiCheck=false; let ev=[];
+    lastAiCheck=false; let ev=[]; const think=(Date.now()-turnStart)/1000;
     const h=chk||cap?0:hangVal(nb,ai,human);
     if(chk) humanCheckSay(pc,mover,nb,move);
     else if(cap){ if(sayPairDead(false,mover,cap,prev,nb)||sayCapExtra(false,mover,pc,cap,nb,move,lc)){} else if(big(cap.type)) sayMix('humanCap'+cap.type,'humanCapBig'); else sayAny(['humanCap'+cap.type,'humanCounter','baitTaken'],true); }
@@ -8166,10 +8190,11 @@ function onMove(prev,move,cap,mover,nb){
     else if(h>=50) say('humanBlunderMild',true);
     else if((ev=boardEvents(prev,nb,mover,move,pc)).length&&Math.random()<.75) sayEv(rnd(ev),false);
     else if(nt.length) sayForm(nt,false,nb);
+    else if(thinkSay(think)){}
     else if(wasChk) say('humanDefend',true);
     else if(early) sayAny(['openProbe','openPraise','openForm']);
     else if(d<=-4) say(rnd(['humanRespect','aiSurprise']));
-    else say(rnd(d<=0?['humanGood','aiTaunt','aiSurprise','mock','mock']:['humanGood','aiTaunt','mock','mock']));
+    else say(rnd(d<=0?['humanGood','aiTaunt','aiSurprise','mock','mock','shoutReact']:['humanGood','aiTaunt','mock','mock','shoutReact']));
   }
 }
 let lastCapInfo=null;
@@ -8380,7 +8405,7 @@ function sayEv(e,byAI){
     else L=e.where==='own'?['내 차가 갇혔네.','차가 나오질 못하네.','내 차 나올 길이 없네.','한번 갇히면 잘 못 나가는데...']
                           :['내 차가 상대 진영에 갇혔네.','내 차, 돌아갈 길이 없네.'];
   }
-  POOLS.__ev=L; say('__ev',true);
+  POOLS.__ev=L; say('__ev',true,e.kind==='loose'||(e.kind==='terr'&&byAI));
 }
 function checkInfo(nb,mover,move){
   const g=findGeneral(nb,opponent(mover)), o={direct:false,types:[],screen:false};
@@ -8434,6 +8459,76 @@ function statusPick(nb){
   const pools=[evalLines(),scoreLines(nb)].filter(Boolean);
   if(!pools.length) return null;
   lastStatusAt=state.log.length; return rnd(pools);
+}
+let undoN=0, lastThinkAt=-99, aiThinkStart=0, aiThinkN=0;
+function onUndo(){
+  undoN++; prevCap=false; lastCapInfo=null; lastAiCheck=false; turnStart=Date.now(); urgeAt=12000; urgeN=0; histLen=state.history.length;
+  const L=undoN===1?['무르기야? 한 번만이다.','물러 줄게, 딱 한 번만.','아이고, 벌써 후회하는 거야?','그 수를 둔 순간 후회했지?']
+    :undoN===2?['또 물러?','두 번째 무르기네.','또야? 이번에도 봐 줄게.','아까도 물렀잖아.']
+    :['벌써 '+undoN+'번째야.','무르기 '+undoN+'번째, 그냥 새로 시작할래?','이 정도면 무르기 전문가네.','내 인내심에도 한계가 있어.'];
+  POOLS.__undo=L; say('__undo',true);
+}
+// 사람이 수를 둔 속도에 대한 반응(재 둔 시간 기준)
+function thinkSay(t){
+  const n=state.log.length;
+  if(n<6||n-lastThinkAt<4) return false;
+  if(t<2.5&&Math.random()<.45){
+    POOLS.__th=['예상했던 수인가 봐. 바로 두네.','오, 예상했나 보네.','속도 좋다.','뭐 이렇게 막 둬?','생각은 하고 두는 거냐?','번개같이 두네.','고민이라는 걸 모르는 사람이네.','손이 머리보다 빠르네.','읽고 둔 거야, 그냥 둔 거야?'];
+    lastThinkAt=n; say('__th',true); return true;
+  }
+  if(t>=30&&Math.random()<.7){
+    POOLS.__th=['오래 고민하더니 그 수야?','장고한 보람이 있길 바라.','한참 생각하더니 그렇게 두네.','시간을 그렇게 쓰고 나온 수가 이거라니.','방금 꽤 오래 고민했네.'];
+    lastThinkAt=n; say('__th',true); return true;
+  }
+  return false;
+}
+// AI가 오래 생각할 때만 한마디
+function aiThinkTick(){
+  if(typeof state==='undefined'||!state||state.gameOver||!state.aiThinking){ aiThinkStart=0; aiThinkN=0; return; }
+  if(!aiThinkStart){ aiThinkStart=Date.now(); aiThinkN=0; return; }
+  const t=(Date.now()-aiThinkStart)/1000;
+  if(aiThinkN===0&&t>=8){ aiThinkN=1; POOLS.__ai=['음... 어디 둘까.','계산 중이야, 기다려 봐.','잠깐, 생각 좀 하고.','어, 이 수 고민되네.']; say('__ai',true); }
+  else if(aiThinkN===1&&t>=18){ aiThinkN=2; POOLS.__ai=['생각이 길어지네, 미안.','이 정도면 나도 장고네.','CPU가 열을 내는 중이야.','거의 다 계산했어.']; say('__ai',true); }
+}
+let ac=null;
+function audio(){
+  try{ if(!ac) ac=new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume(); }catch(e){ ac=null; }
+  return ac;
+}
+function hit(freq,dur,gain,delay){
+  const c=audio(); if(!c) return; const t=c.currentTime+(delay||0), o=c.createOscillator(), g=c.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(freq,t); o.frequency.exponentialRampToValueAtTime(Math.max(40,freq*0.5),t+dur);
+  g.gain.setValueAtTime(gain,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+dur+0.03);
+}
+function click(gain,delay,hp){
+  const c=audio(); if(!c) return; const t=c.currentTime+(delay||0), len=Math.floor(c.sampleRate*0.03), buf=c.createBuffer(1,len,c.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);
+  const src=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain();
+  src.buffer=buf; f.type='highpass'; f.frequency.value=hp||1500; g.gain.value=gain;
+  src.connect(f); f.connect(g); g.connect(c.destination); src.start(t);
+}
+function sndPlace(){ if(!S.sfx) return; hit(210,0.07,0.35); click(0.3,0,1800); }
+function sndCapture(){ if(!S.sfx) return; hit(150,0.11,0.5); click(0.5,0,1200); hit(105,0.15,0.35,0.05); }
+function sndCheck(){ if(!S.sfx) return; hit(210,0.07,0.3); click(0.25,0,1800); hit(784,0.16,0.18,0.09); hit(988,0.2,0.18,0.2); }
+function sndEnd(){ if(!S.sfx) return; hit(196,0.5,0.3); hit(147,0.7,0.3,0.25); }
+function sfxMove(chk,cap){ try{ if(chk) sndCheck(); else if(cap) sndCapture(); else sndPlace(); }catch(e){} }
+document.addEventListener('pointerdown',()=>{ if(S.sfx) audio(); },{once:true});
+// 외통 예고: Stockfish가 외통을 본 경우에만(AI가 이길 때 최대 6수, 질 때 최대 4수)
+let lastMateAt=-99;
+function mateLines(forced){
+  if(typeof aiEvalFresh!=='function'||!aiEvalFresh()) return null;
+  const e=state.aiEval; if(!e.mateIn) return null;
+  const n=state.log.length; if(n-lastMateAt<3) return null;
+  if(forced&&Math.random()<.5) return null;
+  const ai=opponent(state.humanSide), aiWins=(ai==='cho')===(e.choWin>.5);
+  if(aiWins&&e.mateIn>=2&&e.mateIn<=6){
+    const r=e.mateIn-1; lastMateAt=n;
+    return r===1?['다음 수에 끝낸다.','외통이야, 이제 끝이야.','마지막 한 수 남았다.']
+      :['외통까지 '+r+'수 남았다.',r+'수 안에 끝난다.','마지막 수순 들어간다.','이제 끝이 보인다, '+r+'수야.'];
+  }
+  if(!aiWins&&e.mateIn<=4){ lastMateAt=n; return ['어, 이거 위험한데...','외통이 보이네, 큰일이다.','이거 막을 수 있나?','나 지금 위험해...']; }
+  return null;
 }
 function sayAny(l,f){ const v=l.filter(id=>POOLS[id]&&POOLS[id].length); if(v.length) say(rnd(v),f); }
 function sayMix(a,b){ say(POOLS[a]&&POOLS[a].length&&Math.random()<.6?a:b,true); }
@@ -8533,20 +8628,21 @@ function newTags(prev,nb,mover,move){
   }
   lastOwn[mover]={from:move.from,to:move.to}; return r;
 }
-function onStart(){ mount(); recent.length=0; prevCap=false; lastCapInfo=null; humanCapAt=-99; lastLooseAt=-99; lastStatusAt=-99; aiCapCount=0; turnStart=Date.now(); urgeAt=12000; urgeN=0; lastAiCheck=false;
+function onStart(){ mount(); recent.length=0; prevCap=false; lastCapInfo=null; lastMateAt=-99; undoN=0; lastThinkAt=-99; lastMateAt=-99; aiThinkStart=0; aiThinkN=0; humanCapAt=-99; lastLooseAt=-99; lastStatusAt=-99; aiCapCount=0; turnStart=Date.now(); urgeAt=12000; urgeN=0; lastAiCheck=false;
   for(const k in lastOwn) delete lastOwn[k]; POOLS.openForm=[];
   const c=arrName(state.board,'cho'), h=arrName(state.board,'han');
   if(c&&h&&Math.random()<.85){ POOLS.__arr=[c+' 대 '+h+'.',c+' 대 '+h+'네.',c+' 대 '+h+'로 시작합니다.',c+' 대 '+h+', 어디 보자.']; say('__arr',true); }
   else say('start',true); }
-function onEnd(winner){ say(winner===state.humanSide?'endHumanWin':'endAiWin',true); }
+function onEnd(winner){ try{ sndEnd(); }catch(e){} say(winner===state.humanSide?'endHumanWin':'endAiWin',true); }
 
 setInterval(()=>{
+  try{ aiThinkTick(); }catch(e){}
   if(typeof state==='undefined'||!state||state.gameOver||state.aiThinking||state.editMode||state.turn!==state.humanSide) return;
   if(state.history.length!==histLen){ histLen=state.history.length; turnStart=Date.now(); urgeAt=12000; urgeN=0; return; }
   if(urgeN<3&&Date.now()-turnStart>=urgeAt){ urgeN++; urgeAt+=14000; say(['urge','urge2','urge3'][urgeN-1],true); }
 },1000);
 
-window.Talk={onMove,onStart,onEnd,say,POOLS};
+window.Talk={onMove,onStart,onEnd,onUndo,say,POOLS};
 })();
 </script>
 </body>
