@@ -6692,6 +6692,7 @@ async function aiTurn() {
       try {
         const fen = boardToFen(state.board, state.turn);
         console.log('[SF-IO] FEN:', fen);
+        try { if (window.Talk && Talk.coachBefore) await Talk.coachBefore(); } catch (e) { console.warn('[coach]', e); }
         const mpv = await sfMultiPvSearch(fen, 3, Math.min(cfg.time, 10000));
         if (mpv && mpv.length) {
           try { setAiEval(mpv[0] && mpv[0].score); } catch (e) { console.warn('[eval]', e); }
@@ -8034,7 +8035,7 @@ const TEASE=new Set(['mock','aiTaunt','aiTauntWin','humanBlunder','humanBlunderM
 const MOCK=new Set(['humanGood','humanCounter','humanDefend','aiTaunt','aiTauntWin','watchMid','aiSurprise']);
 const LAUGH=new Set(['humanBlunder','humanBlunderMild','bait','baitTaken','winning','winningBig','aiSurprise']);
 const CHEER=new Set(['humanGood','humanDefend','humanRespect','humanCounter']);
-const S = {sfx:true, bubble:true, tts:true, voice:'', rate:1.1, freq:0.65};
+const S = {coach:false, sfx:true, bubble:true, tts:true, voice:'', rate:1.1, freq:0.65};
 try{ Object.assign(S, JSON.parse(localStorage.getItem('talkSettings')||'{}')); }catch(e){}
 const save=()=>{ try{localStorage.setItem('talkSettings',JSON.stringify(S));}catch(e){} };
 const recent=[]; let hideT=null, turnStart=0, urgeAt=0, urgeN=0, histLen=-1, prevCap=false;
@@ -8045,6 +8046,7 @@ css.textContent=`#boardWrap{position:relative}
 .talk-bubble{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);max-width:84%;padding:9px 16px;border-radius:16px;background:#fffaf0;color:#3a2814;border:2px solid #6b4726;font:700 15px 'Noto Serif KR',serif;box-shadow:0 4px 12px #0005;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:20;text-align:center}
 .talk-bubble.show{opacity:1;transform:translate(-50%,0)}
 .sfx-btn{position:absolute;left:8px;top:8px;z-index:21;width:34px;height:34px;border-radius:50%;border:2px solid #6b4726;background:#fffaf0cc;font-size:17px;line-height:1;cursor:pointer;padding:0}.sfx-btn.off{opacity:.55}
+.coach-btn{position:absolute;left:8px;top:48px;z-index:21;height:30px;padding:0 10px;border-radius:15px;border:2px solid #6b4726;background:#fffaf0cc;font-size:13px;font-weight:700;color:#3a2814;cursor:pointer}.coach-btn.off{opacity:.55}
 .talk-bubble::after{content:'';position:absolute;left:50%;bottom:-10px;margin-left:-8px;border:8px solid transparent;border-top-color:#6b4726;border-bottom:0}
 .talk-panel select,.talk-panel input[type=range]{width:100%;margin-top:4px}.talk-panel label{display:block;font-size:12px;margin:5px 0}`;
 document.head.appendChild(css);
@@ -8055,6 +8057,13 @@ function mount(){
     const b=document.createElement('button'); b.id='sfxBtn'; b.className='sfx-btn'; b.type='button'; b.title='착수음 켜기/끄기';
     const paint=()=>{ b.textContent=S.sfx?'🔊':'🔇'; b.classList.toggle('off',!S.sfx); };
     b.onclick=()=>{ S.sfx=!S.sfx; save(); paint(); if(S.sfx){ sndPlace(); } };
+    paint(); bw.appendChild(b);
+  }
+  if(bw&&!document.getElementById('coachBtn')){
+    const b=document.createElement('button'); b.id='coachBtn'; b.className='coach-btn'; b.type='button'; b.title='훈수 듣기 켜기/끄기';
+    const paint=()=>{ b.textContent='💡 훈수 '+(S.coach?'ON':'OFF'); b.classList.toggle('off',!S.coach); };
+    b.onclick=()=>{ S.coach=!S.coach; save(); paint();
+      if(S.coach){ const ok=typeof sfState!=='undefined'&&sfState==='ready'; POOLS.__hun=[ok?'훈수 모드 켰어. 수를 둘 때마다 평가해 줄게.':'훈수는 Stockfish가 준비된 뒤에 할 수 있어.']; say('__hun',true); } };
     paint(); bw.appendChild(b);
   }
   if(document.getElementById('talkPanel')) return;
@@ -8107,6 +8116,7 @@ function speak(t,slow){
   u.rate=S.rate*(slow?0.82:1); speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 function say(id,force,slow){
+  if(S.coach&&!COACH_OK.has(id)) return;
   let pool=POOLS[id]; if(!pool||!pool.length||(!force&&Math.random()>S.freq)) return;
   if(LAUGH.has(id)&&Math.random()<.3) pool=POOLS.laugh; else if(MOCK.has(id)&&Math.random()<.2) pool=POOLS.mock; else if(CHEER.has(id)&&Math.random()<.25) pool=POOLS.cheer; else if((id==='endAiWin'||id==='endHumanWin')&&Math.random()<.4) pool=POOLS.endCheer;
   mount();
@@ -8155,6 +8165,7 @@ function onMove(prev,move,cap,mover,nb){
   const chk=isInCheck(nb,next), wasCap=prevCap, wasChk=lastAiCheck, lc=lastCapInfo; prevCap=!!cap; lastCapInfo=cap?{type:cap.type,mover}:null; if(cap&&mover===state.humanSide) humanCapAt=state.log.length; if(cap&&mover!==state.humanSide) aiCapCount++;
   sfxMove(chk,cap);
   const pc=nb[move.to.r][move.to.c], d=matDiff(nb,ai), early=state.log.length<10, nt=newTags(prev,nb,mover,move);
+  if(S.coach){ coachFlow(prev,move,cap,mover,nb,chk,pc); return; }
   if(moverAI){
     turnStart=Date.now(); urgeAt=12000; urgeN=0; histLen=state.history.length; lastAiCheck=chk;
     const mt=mateLines(chk||cap);
@@ -8462,6 +8473,7 @@ function statusPick(nb){
 }
 let undoN=0, lastThinkAt=-99, aiThinkStart=0, aiThinkN=0;
 function onUndo(){
+  lastHuman=null;
   undoN++; prevCap=false; lastCapInfo=null; lastAiCheck=false; turnStart=Date.now(); urgeAt=12000; urgeN=0; histLen=state.history.length;
   const L=undoN===1?['무르기야? 한 번만이다.','물러 줄게, 딱 한 번만.','아이고, 벌써 후회하는 거야?','그 수를 둔 순간 후회했지?']
     :undoN===2?['또 물러?','두 번째 무르기네.','또야? 이번에도 봐 줄게.','아까도 물렀잖아.']
@@ -8530,6 +8542,80 @@ function mateLines(forced){
   if(!aiWins&&e.mateIn<=4){ lastMateAt=n; return ['어, 이거 위험한데...','외통이 보이네, 큰일이다.','이거 막을 수 있나?','나 지금 위험해...']; }
   return null;
 }
+// COACH-BEGIN 훈수: 사람이 둔 수를 엔진 평가와 비교해 정도를 말로 풀어 준다(숫자는 말하지 않음)
+let lastHuman=null;
+const COACH_OK=new Set(['__hun','start','__arr','endAiWin','endHumanWin','endCheer','__mate']);
+const ro=n=>{ const j=(n.charCodeAt(n.length-1)-0xAC00)%28; return n+(j===0||j===8?'로':'으로'); };
+const pieceNm=(t,side)=>t==='G'?'궁':PN(t,side);
+function hwOf(sc){ const hs=state.humanSide, p=sfScoreToProb(sc,hs); return p?(hs==='cho'?p.choWin:1-p.choWin):null; }
+function verdictOf(delta,isBest){
+  if(isBest||delta<0.02) return rnd(['아주 좋은 수야.','완전 좋은 수야, 거의 최선이야.','엄청 좋은 수네, 나라도 그렇게 뒀어.','매우 좋은 수야.']);
+  if(delta<0.05) return rnd(['꽤 좋은 수야.','좋은 수야.']);
+  if(delta<0.10) return rnd(['나쁘진 않은데 그다지 최선은 아니야.','그럭저럭 괜찮은 수야, 더 좋은 수도 있었어.']);
+  if(delta<0.18) return rnd(['썩 좋은 수는 아니야.','별로야, 더 좋은 수가 있었어.']);
+  if(delta<0.30) return rnd(['꽤 안 좋은 수야.','그다지 좋은 수가 아니야, 형세가 나빠졌어.']);
+  if(delta<0.45) return rnd(['진짜 안 좋은 수야.','매우 안 좋은 수야, 많이 불리해졌어.']);
+  return rnd(['완전 안 좋은 수야.','아주 엄청 안 좋은 수야, 거의 졌어.']);
+}
+function altText(h,delta){
+  const pr=parseUciSquarePair(h.lines[0].pv[0]); if(!pr) return null;
+  const hs=state.humanSide, ai=opponent(hs), b=h.prev;
+  const mv=genLegalMoves(b,hs).find(m=>same(m.from,pr.from)&&same(m.to,pr.to)); if(!mv) return null;
+  const pc=b[mv.from.r][mv.from.c], tg=b[mv.to.r][mv.to.c];
+  const d=delta<0.10?'조금 ':delta<0.18?'':delta<0.30?'꽤 ':delta<0.45?'훨씬 ':'엄청 ';
+  const n=pieceNm(pc.type,hs);
+  if(tg&&PN(tg.type,tg.side)) return '거기서는 '+ro(n)+' '+lu(PN(tg.type,tg.side))+' 잡는 게 '+d+'더 좋았어.';
+  if(isInCheck(applyMove(b,mv).board,ai)) return '거기서는 '+ro(n)+' 장군을 부르는 게 '+d+'더 좋았어.';
+  const fwd=hs==='han'?mv.to.r>mv.from.r:mv.to.r<mv.from.r;
+  let verb;
+  if(pc.type==='S') verb=mv.to.c!==mv.from.c?'옆으로 옮기는':'올리는';
+  else if(pc.type==='G') verb=fwd?'올리는':'내리는';
+  else if(pc.type==='H'||pc.type==='E') verb='진출시키는';
+  else if(pc.type==='C') verb='옮기는';
+  else verb='움직이는';
+  return '지금 거기서는 '+lu(n)+' '+verb+' 게 '+d+'더 좋았어.';
+}
+function reasonText(aiMove,aiCap,chkNow,boardAfterAi){
+  const hs=state.humanSide, ai=opponent(hs);
+  if(aiCap&&PN(aiCap.type,aiCap.side||hs)) return '방금 수는 '+gi(PN(aiCap.type,aiCap.side||hs))+' 잡힐 수 있어서 안 좋아.';
+  if(chkNow) return '방금 수는 장군을 당할 수 있어서 안 좋아.';
+  const th=threats(boardAfterAi,ai,aiMove).filter(t=>PN(t.type,t.side)).sort((x,y)=>PIECE_VALUE[y.type]-PIECE_VALUE[x.type]);
+  if(th.length) return '방금 수는 '+gi(PN(th[0].type,th[0].side))+' 위험해질 수 있어서 안 좋아.';
+  return null;
+}
+function coachText(h,aiMove,aiCap,chkNow,boardAfterAi){
+  const L=h.lines; if(!L||!L.length||!L[0].score) return null;
+  const e=state.aiEval; if(!e) return null;
+  const hs=state.humanSide, best=hwOf(L[0].score); if(best==null) return null;
+  let played=null, isBest=false;
+  L.forEach((ln,i)=>{ if(played!=null||!ln.pv||!ln.pv[0]) return; const pr=parseUciSquarePair(ln.pv[0]);
+    if(pr&&same(pr.from,h.move.from)&&same(pr.to,h.move.to)){ played=hwOf(ln.score); isBest=i===0; } });
+  let delta;
+  if(played!=null) delta=Math.max(0,best-played);
+  else{ // 상위 후보에 없으면 최소한 마지막 후보만큼은 나쁘다 + AI의 깊은 탐색 평가와 비교
+    const deep=hs==='cho'?e.choWin:1-e.choWin, last=hwOf(L[L.length-1].score);
+    delta=Math.max(0,best-deep,last==null?0:best-last);
+  }
+  if(delta<0.05&&Math.random()<.4) return {text:null};
+  const parts=[verdictOf(delta,isBest)];
+  if(delta>=0.18){ const rs=reasonText(aiMove,aiCap,chkNow,boardAfterAi); if(rs) parts.push(rs); }
+  if(!isBest&&delta>=0.05){ const a=altText(h,delta); if(a) parts.push(a); }
+  return {text:parts.join(' '),delta};
+}
+async function coachBefore(){
+  if(!S.coach||!lastHuman||lastHuman.lines||typeof sfState==='undefined'||sfState!=='ready') return;
+  try{ lastHuman.lines=await sfMultiPvSearch(boardToFen(lastHuman.prev,state.humanSide),4,600); }catch(e){}
+}
+function coachFlow(prev,move,cap,mover,nb,chk,pc){
+  if(mover===state.humanSide){ lastHuman={prev,move,lines:null}; return; }
+  turnStart=Date.now(); urgeAt=12000; urgeN=0; histLen=state.history.length; lastAiCheck=chk;
+  const h=lastHuman; lastHuman=null; let said=false;
+  if(h&&h.lines&&aiEvalFresh()){
+    try{ const r=coachText(h,move,cap,chk,nb); if(r){ said=true; if(r.text){ POOLS.__hun=[r.text]; say('__hun',true); } } }catch(e){ console.warn('[coach]',e); }
+  }
+  if(!said){ const mt=mateLines(chk||cap); if(mt){ POOLS.__mate=mt; say('__mate',true); } }
+}
+// COACH-END
 function sayAny(l,f){ const v=l.filter(id=>POOLS[id]&&POOLS[id].length); if(v.length) say(rnd(v),f); }
 function sayMix(a,b){ say(POOLS[a]&&POOLS[a].length&&Math.random()<.6?a:b,true); }
 const lastOwn={};
@@ -8628,7 +8714,7 @@ function newTags(prev,nb,mover,move){
   }
   lastOwn[mover]={from:move.from,to:move.to}; return r;
 }
-function onStart(){ mount(); recent.length=0; prevCap=false; lastCapInfo=null; lastMateAt=-99; undoN=0; lastThinkAt=-99; lastMateAt=-99; aiThinkStart=0; aiThinkN=0; humanCapAt=-99; lastLooseAt=-99; lastStatusAt=-99; aiCapCount=0; turnStart=Date.now(); urgeAt=12000; urgeN=0; lastAiCheck=false;
+function onStart(){ mount(); recent.length=0; prevCap=false; lastCapInfo=null; lastHuman=null; lastMateAt=-99; undoN=0; lastThinkAt=-99; lastMateAt=-99; aiThinkStart=0; aiThinkN=0; humanCapAt=-99; lastLooseAt=-99; lastStatusAt=-99; aiCapCount=0; turnStart=Date.now(); urgeAt=12000; urgeN=0; lastAiCheck=false;
   for(const k in lastOwn) delete lastOwn[k]; POOLS.openForm=[];
   const c=arrName(state.board,'cho'), h=arrName(state.board,'han');
   if(c&&h&&Math.random()<.85){ POOLS.__arr=[c+' 대 '+h+'.',c+' 대 '+h+'네.',c+' 대 '+h+'로 시작합니다.',c+' 대 '+h+', 어디 보자.']; say('__arr',true); }
@@ -8642,7 +8728,7 @@ setInterval(()=>{
   if(urgeN<3&&Date.now()-turnStart>=urgeAt){ urgeN++; urgeAt+=14000; say(['urge','urge2','urge3'][urgeN-1],true); }
 },1000);
 
-window.Talk={onMove,onStart,onEnd,onUndo,say,POOLS};
+window.Talk={onMove,onStart,onEnd,onUndo,coachBefore,say,POOLS};
 })();
 </script>
 </body>
