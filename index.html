@@ -8042,12 +8042,13 @@ const recent=[]; let hideT=null, turnStart=0, urgeAt=0, urgeN=0, histLen=-1, pre
 
 // ── UI ──
 const css=document.createElement('style');
-css.textContent=`#boardWrap{position:relative}
-.talk-bubble{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);max-width:84%;padding:9px 16px;border-radius:16px;background:#fffaf0;color:#3a2814;border:2px solid #6b4726;font:700 15px 'Noto Serif KR',serif;box-shadow:0 4px 12px #0005;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:20;text-align:center}
+css.textContent=`#boardWrap{position:relative;padding:36px 14px 56px}
+.talk-bubble{position:absolute;left:50%;top:auto;bottom:calc(100% - 40px);transform:translate(-50%,8px);width:calc(100% - 16px);max-width:572px;box-sizing:border-box;padding:7px 12px;border-radius:16px;background:#fffaf0;color:#3a2814;border:2px solid #6b4726;font:700 14px/1.35 'Noto Serif KR',serif;box-shadow:0 4px 12px #0005;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:20;text-align:center}
 .talk-bubble.show{opacity:1;transform:translate(-50%,0)}
-.sfx-btn{position:absolute;left:8px;top:8px;z-index:21;width:34px;height:34px;border-radius:50%;border:2px solid #6b4726;background:#fffaf0cc;font-size:17px;line-height:1;cursor:pointer;padding:0}.sfx-btn.off{opacity:.55}
-.coach-btn{position:absolute;left:8px;top:48px;z-index:21;height:30px;padding:0 10px;border-radius:15px;border:2px solid #6b4726;background:#fffaf0cc;font-size:13px;font-weight:700;color:#3a2814;cursor:pointer}.coach-btn.off{opacity:.55}
-.talk-bubble::after{content:'';position:absolute;left:50%;bottom:-10px;margin-left:-8px;border:8px solid transparent;border-top-color:#6b4726;border-bottom:0}
+@media (max-width:720px){.talk-bubble{font-size:13px;padding:6px 10px;width:calc(100% - 8px)}}
+.sfx-btn{position:absolute;left:14px;bottom:11px;z-index:21;width:34px;height:34px;border-radius:50%;border:2px solid #6b4726;background:#fffaf0cc;font-size:17px;line-height:1;cursor:pointer;padding:0}.sfx-btn.off{opacity:.55}
+.coach-btn{position:absolute;left:56px;bottom:13px;z-index:21;height:30px;padding:0 10px;border-radius:15px;border:2px solid #6b4726;background:#fffaf0cc;font-size:13px;font-weight:700;color:#3a2814;cursor:pointer}.coach-btn.off{opacity:.55}
+.talk-bubble::after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#6b4726;border-bottom:0}
 .talk-panel select,.talk-panel input[type=range]{width:100%;margin-top:4px}.talk-panel label{display:block;font-size:12px;margin:5px 0}`;
 document.head.appendChild(css);
 const bubble=document.createElement('div'); bubble.className='talk-bubble';
@@ -8108,14 +8109,14 @@ function ttsClean(t){
     .replace(/GG/g,'지지').replace(/AI/g,'에이아이').replace(/CPU/g,'씨피유').replace(/Grandmaster/gi,'그랜드마스터')
     .replace(/0\.001%/,'영점 영영일 퍼센트').replace(/\s+/g,' ').trim();
 }
-function speak(t,slow){
+function speak(t,slow,append){
   if(!S.tts||!window.speechSynthesis) return;
   const v=speechSynthesis.getVoices().find(v=>v.voiceURI===S.voice);
   const u=new SpeechSynthesisUtterance(ttsClean(t));
   if(v){u.voice=v;u.lang=v.lang;} else u.lang='ko-KR';
-  u.rate=S.rate*(slow?0.82:1); speechSynthesis.cancel(); speechSynthesis.speak(u);
+  u.rate=S.rate*(slow?0.82:1); if(!append) speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
-function say(id,force,slow){
+function say(id,force,slow,append){
   if(S.coach&&!COACH_OK.has(id)) return;
   let pool=POOLS[id]; if(!pool||!pool.length||(!force&&Math.random()>S.freq)) return;
   if(LAUGH.has(id)&&Math.random()<.3) pool=POOLS.laugh; else if(MOCK.has(id)&&Math.random()<.2) pool=POOLS.mock; else if(CHEER.has(id)&&Math.random()<.25) pool=POOLS.cheer; else if((id==='endAiWin'||id==='endHumanWin')&&Math.random()<.4) pool=POOLS.endCheer;
@@ -8128,7 +8129,7 @@ function say(id,force,slow){
     bubble.textContent=t; bubble.classList.add('show'); clearTimeout(hideT);
     hideT=setTimeout(()=>bubble.classList.remove('show'),1800+t.length*130);
   }
-  speak(t, slow||pool===POOLS.mock||(TEASE.has(id)&&pool===POOLS[id]));
+  speak(t, slow||pool===POOLS.mock||(TEASE.has(id)&&pool===POOLS[id]), append);
 }
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const ATK_IDS=new Set(['aiCheck','aiCheckR','aiCheckC','aiCheckH','aiCheckE','aiCheckS','aiCheckNarrow','aiCheckCap','aiCapBig','aiCapSmall','aiCapR','aiCapC','aiCapH','aiCapE','aiCapA','aiCapS','aiThreatR','aiThreatC','aiThreatH','aiThreatE','aiFork','bait']);
@@ -8600,18 +8601,22 @@ function coachText(h,aiMove,aiCap,chkNow,boardAfterAi){
   const parts=[verdictOf(delta,isBest)];
   if(delta>=0.18){ const rs=reasonText(aiMove,aiCap,chkNow,boardAfterAi); if(rs) parts.push(rs); }
   if(!isBest&&delta>=0.05){ const a=altText(h,delta); if(a) parts.push(a); }
-  return {text:parts.join(' '),delta};
+  return {text:parts.join(' '),parts,delta};
 }
 async function coachBefore(){
   if(!S.coach||!lastHuman||lastHuman.lines||typeof sfState==='undefined'||sfState!=='ready') return;
   try{ lastHuman.lines=await sfMultiPvSearch(boardToFen(lastHuman.prev,state.humanSide),4,600); }catch(e){}
+}
+function sayParts(parts){
+  let delay=0;
+  parts.forEach((t,i)=>{ setTimeout(()=>{ POOLS.__hun=[t]; say('__hun',true,false,i>0); },delay); delay+=Math.max(1600,t.length*150+400); });
 }
 function coachFlow(prev,move,cap,mover,nb,chk,pc){
   if(mover===state.humanSide){ lastHuman={prev,move,lines:null}; return; }
   turnStart=Date.now(); urgeAt=12000; urgeN=0; histLen=state.history.length; lastAiCheck=chk;
   const h=lastHuman; lastHuman=null; let said=false;
   if(h&&h.lines&&aiEvalFresh()){
-    try{ const r=coachText(h,move,cap,chk,nb); if(r){ said=true; if(r.text){ POOLS.__hun=[r.text]; say('__hun',true); } } }catch(e){ console.warn('[coach]',e); }
+    try{ const r=coachText(h,move,cap,chk,nb); if(r){ said=true; if(r.text) sayParts(r.parts); } }catch(e){ console.warn('[coach]',e); }
   }
   if(!said){ const mt=mateLines(chk||cap); if(mt){ POOLS.__mate=mt; say('__mate',true); } }
 }
