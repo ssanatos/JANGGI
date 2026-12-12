@@ -7820,7 +7820,7 @@ const Z={
  aiTaunt:['상대 다음 수만 보면 돼. 대충 어떻게 둘지 예상이 가잖아.','장기를 너무 어렵게 볼 필요 없어.','쫄 필요 없어.','자, 무리하면 안 돼. 천천히.','보통 여기가 승부처야.','여기서 실수가 진짜 많이 나오거든.','묶는 거 되게 중요해.','찝찝하지 않아?','긴장감이 안 느껴져? 그건 남의 일이라서 그래.','오늘 무슨 날이야?','자, 풀파워로 가 볼까?','숨겨 놨던 비기를 꺼내야겠네.','시원시원하게, 화끈하게 가 보자.'],
  openProbe:['점수 장기로 갈 거야, 화끈하게 갈 거야?','차를 먼저 쫓고 가는 스타일이야?','안궁으로 가는 건가?','면포로 갈까, 귀포로 갈까?','귀상 길이 좋아 보이네.','삐뚤궁 포진을 쓰네?','정수가 뭔지 너무 고민하면 장기가 어려워져.','일단 한 수 버텼다.','차 길도 좀 열고 하자, 인간적으로.'],
  watchMid:['보통 차대가 끝나고 전투가 끝난 타이밍이 승부처야.','실수는 이 타이밍에 진짜 많이 나와.','잘 두기가 쉽지 않아, 여기가 생각보다 어려워.','점수 교환 잘했다.','진짜 많이 풀렸네.','재미난 형태가 됐네.','답답하죠, 요렇게 많이 둡니다.','한 타만 버티면 돼.','무조건 버텨야 돼.','온다, 온다, 쳐들어 온다!','가둬먹기 각이 보이는데?','차대 요청이 들어왔네.','포진이 좋으면 그게 풀파워 아닐까?','다음 수가 보이지 않아, 대충 뭐 할지.','공격 각이 안 나오네.','병 달라 졸 달라, 서로 달라 달라네.'],
- winning:['깔끔하게 말렸습니다, 좋죠.','깔끔하게 마무리가 됩니다.','역시 잘 먹고 컷.','공짜 처리해 주겠습니다.','아싸!','기본 체급이란 게 있어서.','무시무시한 거 봤네.','이건 확실하게 해야죠.'],
+ winning:['깔끔하게 말렸습니다, 좋죠.','깔끔하게 마무리가 됩니다.','역시 잘 먹고 컷.','아싸!','기본 체급이란 게 있어서.','무시무시한 거 봤네.','이건 확실하게 해야죠.'],
  winningBig:['벌써 끝났습니다.','컷. 이 판은 여기까지.','깔끔하게 떨어집니다.','51수 컷. 잘 뒀습니다.'],
  losing:['와, 뭐지? 큰일 났네. 지겠다.','별 거 안 했는데 왜 지겠지?','어떻게 이렇게 된 거지?','해도 해도 너무하지 않나?','장기가 이렇게 심각하네요.','어, 점수 차가 좀 나네.','내가 못 뜬 거예요.','뭔가 똥기에 말린 거야?'],
  losingBig:['너무하네 진짜.','도무지 이해할 수가 없는 판이네.','이게 왜 이렇게 되지?','아이고, 잠깐만. 이거 하면 안 되는 거였는데.','와, 완전히 묶였다.'],
@@ -7866,7 +7866,7 @@ const Z2={
  humanBlunder:['아, 이건 너무 가혹한 수인데요.','이 자리를 이렇게 내주다니.','병 하나 달라고 했더니 차를 주네.'],
  humanBlunderMild:['쉬운 수인데 안 보이는 수였죠.','한 번만 참을게요, 이번엔.','장고하다 떡수 나오는 그림이야.'],
  aiSurprise:['앗, 와.','아, 이런 수가 있었어요?','잠깐만, 뭐야 이거?','음, 이건 예상 못 했는데.'],
- urge:['한 박자만 쉬고 두자.','고민할 게 있나? 잡아야지.'],
+ urge:['한 박자만 쉬고 두자.'],
  urge2:['장고하다가 떡수 나오는 그림이에요.','여기서 고민해도 답은 두 개뿐이야.'],
  endAiWin:['좋았습니다. 잘 뒀습니다. 넘어갈게요.','네, 잘 뒀습니다.','이번 판은 여기까지, 외통수입니다.'],
  endHumanWin:['잘 뒀습니다. 넘어갈게요.','졌습니다. 다음 판 가죠.','아, 완벽하게 당했네요.']
@@ -7910,7 +7910,7 @@ const Z4={
 };
 for(const k in Z4) POOLS[k]=[...new Set([...(POOLS[k]||[]),...Z4[k]])];
 const Z5={
- aiTaunt:['겁먹지 말고 천천히 두자.','먹어라, 먹어라, 먹어라.','뭘 둬야 깜짝 놀라서 넘어질까?','애매할 땐 처음 본 수가 맞더라, 본능을 믿어.','도발은 잘 참는 편이야, 너는?','욕심이다, 욕심.','갈수록 재미가 없어지네.'],
+ aiTaunt:['겁먹지 말고 천천히 두자.','뭘 둬야 깜짝 놀라서 넘어질까?','애매할 땐 처음 본 수가 맞더라, 본능을 믿어.','도발은 잘 참는 편이야, 너는?','욕심이다, 욕심.','갈수록 재미가 없어지네.'],
  aiTauntWin:['초반부터 몰아붙였으니 정신 없을 거야.','마지막 희망을 꺾어 줘야겠네.'],
  watchMid:['정석대로 가자, 결대로 가자.','끝까지 봐야 알지, 끝까지.','기물들이 조금 활발해졌네.'],
  humanGood:['재밌다, 재밌어, 정말 재밌다.','신이 좀 나신 모양이네.'],
@@ -7974,6 +7974,7 @@ const Z9={
  greed:['기물 먹을 생각만 하니까 떡수가 나오지.','먹는 데만 정신이 팔렸지?','욕심이 눈을 가렸구나.','먹은 만큼 잃게 생겼네, 욕심이 과했어.']
 };
 for(const k in Z9) POOLS[k]=[...new Set([...(POOLS[k]||[]),...Z9[k]])];
+POOLS.urgeCap=['고민할 게 있나? 잡아야지.','먹을 수 있는 게 보이잖아, 잡아.','잡을 게 있는데 뭘 고민해?','먹을 기물이 있는데 왜 안 먹어?','먹어라, 먹어라, 먹어라.'];
 POOLS.mock=[...(POOLS.mock||[]),'그렇게 둔다고?','침착하게 두네?','수를 안 읽고 두는 거야?','생각을 하고 두는 거지?','생각이란 거 하고 있지?','수읽기 기능은 켜 놓은 거 맞지?','머리가 아니라 손으로 두는구나?','뇌는 집에 두고 왔나 봐?','방금 그 수, 계산이란 걸 거치긴 했어?','수읽기가 얕다 못해 바닥이 보이는데?','한 수 앞이라도 보고 두는 거야?','다음 수는 생각해 놓고 둔 거지?','그 수, 주사위 굴려서 둔 거야?','눈 감고 둬도 그것보단 잘 두겠다.','생각 좀 하고 살자, 응?','머릿속에 장기판이 있긴 해?','계산기 두드린 거 맞아? 고장 났나 봐.',
 '장기 두는 법을 알긴 하지?','기물 움직이는 법을 배우긴 했지?','어제 만난 초딩이랑 비슷하게 두네.','초딩보다 수읽기가 얕은 거 같은데?','초딩 먼저 이기고 와야 되겠는데?','이건 우리 엄마도 이렇게 안 둬.','우리 할머니가 두는 줄 알았어.','조카가 두는 줄 알았네.','설명서 한 번만 읽고 와라.','장기 책 한 권만 읽고 올래?','유치원 장기 대회 나가면 입상하겠다.','동네 평상에서 훈수 받고 와야 되겠는데?','구경하는 사람이 더 잘 두겠다.','튜토리얼 건너뛰었지?','규칙은 알고 있지? 확인차 물어봤어.',
 '뭐 하려고 거기 두는 거야?','무슨 꿍꿍이야?','계획이 있는 거야, 없는 거야?','그 수에 숨은 뜻이 있다고 믿고 싶네.','설마 이게 작전이야?','혹시 이 수가 전략이라고 우길 거야?','도대체 왜?','왜 그랬어, 진짜.','의도가 너무 깊어서 내가 이해를 못 하겠네.','이걸 노린 거야? 그럴 리가 없는데.',
@@ -8178,7 +8179,7 @@ function onMove(prev,move,cap,mover,nb){
         if(ty==='S') POOLS.aiCheckS=sCheck(mover);
         if(ty) sayMix({R:'aiCheckR',C:'aiCheckC',H:'aiCheckH',E:'aiCheckE',S:'aiCheckS'}[ty],'aiCheck');
         else { const L=ck.types.length?discLines(ck,mover,true):null; if(L&&Math.random()<.7){ POOLS.__dc=L; say('__dc',true); } else say('aiCheck',true); } }
-    }else if(cap){ if(sayPairDead(true,mover,cap,prev,nb)||sayCapExtra(true,mover,pc,cap,nb,move,lc)){} else if(wasCap) say('bait',true); else sayMix('aiCap'+cap.type,big(cap.type)?'aiCapBig':'aiCapSmall'); }
+    }else if(cap){ if(sayPairDead(true,mover,cap,prev,nb)||sayCapExtra(true,mover,pc,cap,nb,move,lc)){} else if(wasCap) say('bait',true); else { if(cap.type==='S') POOLS.aiCapS=sCap(cap.side||opponent(mover)); sayMix('aiCap'+cap.type,big(cap.type)?'aiCapBig':'aiCapSmall'); } }
     else{
       const th=threats(nb,ai,move);
       const ev=boardEvents(prev,nb,mover,move,pc), mk=nt.filter(x=>x==='마멱'||x==='상멱');
@@ -8237,7 +8238,7 @@ function sayCapExtra(byAI,mover,pc,cap,nb,move,lc){
     POOLS.__eat=L; say('__eat',true); return true;
   }
   if(byAI&&Math.random()<.6&&!genLegalMoves(nb,opponent(mover)).some(m=>m.to.r===move.to.r&&m.to.c===move.to.c)){
-    POOLS.__cap=['공짜 가져갑니다.','공짜예요, 감사합니다.','이건 공짜지.','일단 공짜는 먹고 가자.','공짜 기물은 못 참지.']; say('__cap',true); return true;
+    POOLS.__cap=['공짜 처리해 주겠습니다.','공짜 가져갑니다.','공짜예요, 감사합니다.','이건 공짜지.','일단 공짜는 먹고 가자.','공짜 기물은 못 참지.']; say('__cap',true); return true;
   }
   const t=taName(mover,pc,cap);
   if(t&&Math.random()<.5){ POOLS.__cap=(byAI?TA_A:TA_H).map(x=>x.replace('$T',t)); say('__cap',true); return true; }
@@ -8621,6 +8622,18 @@ function coachFlow(prev,move,cap,mover,nb,chk,pc){
   if(!said){ const mt=mateLines(chk||cap); if(mt){ POOLS.__mate=mt; say('__mate',true); } }
 }
 // COACH-END
+function safeCaptureAvail(){
+  const b=state.board, hs=state.humanSide, ai=opponent(hs);
+  for(const m of genLegalMoves(b,hs)){
+    const t=b[m.to.r][m.to.c]; if(!t||t.type==='G') continue;
+    const mp=b[m.from.r][m.from.c];
+    if(PIECE_VALUE[t.type]>=PIECE_VALUE[mp.type]) return true;
+    const after=applyMove(b,m).board;
+    if(!genLegalMoves(after,ai).some(x=>x.to.r===m.to.r&&x.to.c===m.to.c)) return true;
+  }
+  return false;
+}
+function sCap(side){ const n=side==='cho'?'병':'졸'; return [n+' 하나 냠.',n+' 하나 챙긴다.',n+'이라도 먹으면 이득이지.']; }
 function sayAny(l,f){ const v=l.filter(id=>POOLS[id]&&POOLS[id].length); if(v.length) say(rnd(v),f); }
 function sayMix(a,b){ say(POOLS[a]&&POOLS[a].length&&Math.random()<.6?a:b,true); }
 const lastOwn={};
@@ -8730,7 +8743,7 @@ setInterval(()=>{
   try{ aiThinkTick(); }catch(e){}
   if(typeof state==='undefined'||!state||state.gameOver||state.aiThinking||state.editMode||state.turn!==state.humanSide) return;
   if(state.history.length!==histLen){ histLen=state.history.length; turnStart=Date.now(); urgeAt=12000; urgeN=0; return; }
-  if(urgeN<3&&Date.now()-turnStart>=urgeAt){ urgeN++; urgeAt+=14000; say(['urge','urge2','urge3'][urgeN-1],true); }
+  if(urgeN<3&&Date.now()-turnStart>=urgeAt){ urgeN++; urgeAt+=14000; { if(safeCaptureAvail()&&Math.random()<.5) say('urgeCap',true); else say(['urge','urge2','urge3'][urgeN-1],true); } }
 },1000);
 
 window.Talk={onMove,onStart,onEnd,onUndo,coachBefore,say,POOLS};
